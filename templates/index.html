@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Gesture Robotics · Control Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='audit-hardening-1') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div><strong>Gesture Robotics</strong><small>CONTROL STUDIO</small></div>
+      </div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">◫</span><span>Control center</span><kbd>01</kbd></button>
+        <button class="nav-item" data-view="dataset"><span class="nav-icon">▦</span><span>Dataset library</span><kbd>02</kbd></button>
+        <button class="nav-item" data-view="training"><span class="nav-icon">⌁</span><span>Model training</span><kbd>03</kbd></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note">
+          <div class="note-icon">⌘</div>
+          <div><strong>Local by design</strong><p>Camera and model processing stay on this computer.</p></div>
+        </div>
+        <div class="profile-row"><div class="profile-avatar">GR</div><div><strong>Robotics workspace</strong><small>Local session</small></div><span class="profile-dot"></span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><i>/</i><strong id="breadcrumbCurrent">Control center</strong></div>
+        <div class="topbar-right">
+          <span class="local-chip"><span class="pulse-dot"></span> LOCAL SESSION</span>
+          <div class="topbar-divider"></div>
+          <div class="system-state"><span class="state-dot" id="systemDot"></span><span id="systemLabel">Checking system</span></div>
+        </div>
+      </header>
+
+      <!-- CONTROL CENTER -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-heading">
+          <div><div class="eyebrow">LIVE OPERATION</div><h1>Control center</h1><p class="page-subtitle">A real-time view of gesture recognition and simulated robot motion.</p></div>
+          <div class="heading-meta"><span class="meta-icon">⌁</span><div><small>CONTROL MODE</small><strong>Vision-based gestures</strong></div></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel camera-panel">
+            <div class="panel-heading">
+              <div><div class="panel-kicker">01 / VISION INPUT</div><h2>Live camera</h2></div>
+              <div class="camera-indicator"><span class="state-dot" id="cameraDot"></span><span id="cameraLabel">Camera idle</span></div>
+            </div>
+            <div class="camera-stage" id="cameraStage">
+              <video id="cameraVideo" autoplay muted playsinline></video>
+              <canvas id="cameraOverlay"></canvas>
+              <div class="inference-hud hidden" id="inferenceHud" aria-live="polite">
+                <div class="hud-gesture" id="hudGesture">Gesture: NO HAND</div>
+                <div class="hud-robot" id="hudRobot">Robot: STOP</div>
+                <div class="hud-probability" id="hudActiveProbability">Active probability: --</div>
+                <div class="hud-detail" id="hudCandidate">Candidate: --</div>
+                <div class="hud-detail" id="hudConfirming">Confirming: 0/3</div>
+                <div class="hud-warning hidden" id="hudNoHand">NO HAND DETECTED</div>
+              </div>
+              <div class="hud-model hidden" id="hudModel">Model: mobilenet</div>
+              <div class="camera-placeholder" id="cameraPlaceholder">
+                <div class="camera-placeholder-icon">◉</div><strong>Camera is not active</strong><span>Start the camera to begin recognizing gestures.</span>
+              </div>
+              <div class="camera-corner camera-corner-tl"></div><div class="camera-corner camera-corner-tr"></div>
+              <div class="camera-corner camera-corner-bl"></div><div class="camera-corner camera-corner-br"></div>
+              <div class="camera-overlay-label"><span class="live-dot"></span><span id="cameraOverlayText">STANDBY</span></div>
+            </div>
+            <div class="camera-toolbar">
+              <div class="camera-help"><span class="keyboard-key">CAM</span><span>Position one hand clearly in the frame.</span></div>
+              <div class="button-group"><button class="button button-secondary" id="stopCameraBtn" disabled>Stop camera</button><button class="button button-primary" id="startCameraBtn"><span class="button-play">▶</span> Start camera</button></div>
+            </div>
+          </article>
+
+          <article class="panel recognition-panel">
+            <div class="panel-heading"><div><div class="panel-kicker">02 / MODEL OUTPUT</div><h2>Recognition</h2></div><span class="live-badge"><span class="live-dot"></span> LIVE</span></div>
+            <div class="model-select-wrap"><label for="modelSelect">ACTIVE MODEL</label><select id="modelSelect"><option value="mobilenet">MobileNetV2 · Fine-tuned</option><option value="custom_cnn">Custom CNN</option></select></div>
+            <div class="gesture-result">
+              <div class="result-orbit"><div class="result-orbit-inner"><span id="gestureGlyph">Ⅱ</span></div></div>
+              <div class="result-copy"><span class="result-label">RECOGNIZED GESTURE</span><h3 id="gestureValue">NO HAND</h3><span class="result-command" id="gestureCommand">STOP COMMAND</span></div>
+            </div>
+            <div class="confidence-block"><div class="metric-line"><span>Model confidence</span><strong id="confidenceValue">—</strong></div><div class="confidence-track"><span id="confidenceBar"></span></div><div class="metric-line metric-sub"><span id="candidateText">Waiting for input</span><span id="confirmationText">0 / 3 confirmations</span></div></div>
+            <div class="recognition-footer"><div><span class="footer-dot" id="handStatusDot"></span><span id="handStatusText">No hand detected</span></div><span id="inferenceModelLabel">MODEL · MOBILENET</span></div>
+          </article>
+        </div>
+
+        <div class="lower-grid">
+          <article class="panel robot-panel">
+            <div class="panel-heading">
+              <div><div class="panel-kicker">03 / DIGITAL TWIN</div><h2>Mobile robot simulation</h2></div>
+              <div class="robot-status-pill"><span class="state-dot" id="robotDot"></span><span id="robotStatusLabel">STOPPED</span></div>
+            </div>
+            <div class="robot-viewport" id="robotViewport"><canvas id="robotCanvas"></canvas><div class="viewport-label">3D SIMULATION <span>·</span> ORBIT / ZOOM</div><div class="axis-hint">X <b>·</b> Y <b>·</b> Z</div><div class="robot-loading" id="robotLoading">Preparing 3D scene…</div></div>
+            <div class="robot-meta"><div><span class="meta-overline">CURRENT COMMAND</span><strong id="robotCommand">STOP</strong></div><div><span class="meta-overline">SIMULATION MODE</span><strong>Virtual only</strong></div><div><span class="meta-overline">SAFETY</span><strong id="robotSafety">Standby</strong></div></div>
+          </article>
+          <article class="panel safety-panel">
+            <div class="panel-heading"><div><div class="panel-kicker">04 / SAFETY CONTROLS</div><h2>Command override</h2></div><span class="shield-mark">◇</span></div>
+            <p class="safety-description">Emergency stop immediately overrides every gesture and holds the simulated robot in a safe state.</p>
+            <div class="safety-state"><div class="safety-state-icon">✓</div><div><strong id="safetyStateTitle">Safety system armed</strong><span id="safetyStateText">Robot starts in STOP mode.</span></div></div>
+            <button class="button button-danger button-wide" id="emergencyBtn"><span class="emergency-symbol">■</span><span id="emergencyBtnText">Engage emergency stop</span></button>
+            <div class="safety-footnote"><span>●</span> No physical robot is connected. All motion is simulated.</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- DATASET LIBRARY -->
+      <section class="view" id="view-dataset">
+        <div class="page-heading">
+          <div><div class="eyebrow">DATA MANAGEMENT</div><h1>Dataset library</h1><p class="page-subtitle">Review your gesture samples, capture new examples, and keep the classes balanced.</p></div>
+          <div class="heading-actions"><span class="dataset-total"><strong id="datasetTotal">0</strong><small>IMAGES TOTAL</small></span></div>
+        </div>
+        <div class="class-count-grid" id="classCountGrid"></div>
+        <div class="panel dataset-panel">
+          <div class="dataset-toolbar">
+            <div><div class="panel-kicker">IMAGE COLLECTION</div><h2>Training samples</h2><p class="toolbar-subtitle">Images are stored in their matching gesture-class folder.</p></div>
+            <div class="dataset-tools">
+              <select id="datasetFilter" aria-label="Filter dataset by class"><option value="">All gestures</option><option value="backward">Backward</option><option value="forward">Forward</option><option value="left">Left</option><option value="right">Right</option><option value="stop">Stop</option></select>
+              <input id="datasetSession" type="text" maxlength="64" placeholder="Session ID (optional)" aria-label="Optional recording session ID">
+              <select id="uploadClass" aria-label="Choose class for upload"><option value="forward">Forward</option><option value="backward">Backward</option><option value="left">Left</option><option value="right">Right</option><option value="stop">Stop</option></select>
+              <label class="button button-secondary upload-button" for="datasetFiles">＋ Add images</label><input id="datasetFiles" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" multiple hidden>
+            </div>
+          </div>
+          <div class="capture-strip"><div class="capture-icon">⌖</div><div class="capture-copy"><strong>Capture from your webcam</strong><span>Start the live camera on the Control Center, select a class, then capture a clean frame.</span></div><select id="captureClass" aria-label="Gesture class for webcam capture"><option value="forward">Forward</option><option value="backward">Backward</option><option value="left">Left</option><option value="right">Right</option><option value="stop">Stop</option></select><button class="button button-primary" id="captureFrameBtn">Capture current frame</button></div>
+          <div class="gallery-header"><span id="galleryCount">0 images</span><span>Newest first <span class="sort-mark">↓</span></span></div>
+          <div class="image-gallery" id="imageGallery"><div class="empty-state"><div class="empty-icon">▧</div><strong>No images to display</strong><span>Add samples to your dataset to see them here.</span></div></div>
+        </div>
+      </section>
+
+      <!-- TRAINING -->
+      <section class="view" id="view-training">
+        <div class="page-heading">
+          <div><div class="eyebrow">MODEL DEVELOPMENT</div><h1>Model training</h1><p class="page-subtitle">Configure a training run, monitor progress, and evaluate the active model version.</p></div>
+          <div class="training-state-chip" id="trainingStateChip"><span class="state-dot"></span><span>READY TO TRAIN</span></div>
+        </div>
+        <div class="training-layout">
+          <article class="panel training-config-panel">
+            <div class="panel-heading"><div><div class="panel-kicker">01 / EXPERIMENT SETUP</div><h2>Training configuration</h2></div><span class="settings-mark">⚙</span></div>
+            <div class="form-section-title">Model selection</div>
+            <div class="model-choice-grid">
+              <label class="model-choice selected"><input type="radio" name="trainModel" value="both" checked><span class="choice-icon">◈</span><strong>Train both</strong><small>Compare both architectures</small></label>
+              <label class="model-choice"><input type="radio" name="trainModel" value="custom_cnn"><span class="choice-icon">▦</span><strong>Custom CNN</strong><small>Train from scratch</small></label>
+              <label class="model-choice"><input type="radio" name="trainModel" value="mobilenet"><span class="choice-icon">⌁</span><strong>MobileNetV2</strong><small>Pretrained fine-tuning</small></label>
+            </div>
+            <div class="form-divider"></div>
+            <div class="form-section-title">Dataset and runtime</div>
+            <div class="form-grid two-col">
+              <div class="field"><label for="imageSize">Image size</label><select id="imageSize"><option>128</option><option>160</option><option>192</option><option selected>224</option><option>256</option></select></div>
+              <div class="field"><label for="batchSize">Batch size</label><select id="batchSize"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></div>
+              <div class="field full-field"><label for="splitMode">Dataset split strategy</label><select id="splitMode"><option value="random">Random · stratified</option><option value="session">Session · grouped</option></select><small>Session split requires images grouped in recording-session subfolders for every class.</small></div>
+            </div>
+            <div class="form-divider"></div>
+            <div class="form-section-title">Training parameters</div>
+            <div class="slider-field"><div class="slider-label"><label for="epochs">Maximum epochs</label><strong id="epochsValue">30</strong></div><input type="range" id="epochs" min="2" max="100" value="30"><div class="range-ends"><span>2</span><span>100</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="patience">Custom CNN early stopping patience</label><strong id="patienceValue">6</strong></div><input type="range" id="patience" min="2" max="20" value="6"><div class="range-ends"><span>2 epochs</span><span>20 epochs</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="headEpochs">MobileNetV2 classifier-head epochs</label><strong id="headEpochsValue">10</strong></div><input type="range" id="headEpochs" min="2" max="100" value="10"><div class="range-ends"><span>2</span><span>100</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="fineEpochs">MobileNetV2 fine-tuning epochs</label><strong id="fineEpochsValue">15</strong></div><input type="range" id="fineEpochs" min="2" max="100" value="15"><div class="range-ends"><span>2</span><span>100</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="mobilePatience">MobileNetV2 early stopping patience</label><strong id="mobilePatienceValue">5</strong></div><input type="range" id="mobilePatience" min="2" max="20" value="5"><div class="range-ends"><span>2</span><span>20 epochs</span></div></div>
+            <div class="form-divider"></div>
+            <div class="form-section-title">Optimizer and learning rates</div>
+            <div class="slider-field"><div class="slider-label"><label for="cnnLr">Custom CNN learning rate</label><strong id="cnnLrValue">0.00100</strong></div><input type="range" id="cnnLr" min="1" max="50" value="10"><div class="range-ends"><span>0.0001</span><span>0.0050</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="headLr">MobileNet classifier head LR</label><strong id="headLrValue">0.00100</strong></div><input type="range" id="headLr" min="1" max="50" value="10"><div class="range-ends"><span>0.0001</span><span>0.0050</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="backboneLr">MobileNet backbone fine-tune LR</label><strong id="backboneLrValue">0.000010</strong></div><input type="range" id="backboneLr" min="1" max="50" value="10"><div class="range-ends"><span>0.000001</span><span>0.000050</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="classifierLr">MobileNet classifier fine-tune LR</label><strong id="classifierLrValue">0.00010</strong></div><input type="range" id="classifierLr" min="1" max="50" value="10"><div class="range-ends"><span>0.00001</span><span>0.00050</span></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="weightDecay">Weight decay</label><strong id="weightDecayValue">0.00010</strong></div><input type="range" id="weightDecay" min="0" max="100" value="2"><div class="range-ends"><span>0</span><span>0.0050</span></div></div>
+            <div class="form-divider"></div>
+            <div class="form-section-title">Data split</div>
+            <div class="split-summary"><div><span>Training</span><strong id="trainRatioText">70%</strong></div><div><span>Validation</span><strong id="valRatioText">15%</strong></div><div><span>Testing</span><strong id="testRatioText">15%</strong></div></div>
+            <div class="slider-field"><div class="slider-label"><label for="trainRatio">Training split</label><strong id="trainRatioValue">70%</strong></div><input type="range" id="trainRatio" min="50" max="85" value="70"></div>
+            <div class="slider-field"><div class="slider-label"><label for="valRatio">Validation split</label><strong id="valRatioValue">15%</strong></div><input type="range" id="valRatio" min="5" max="25" value="15"></div>
+            <p class="form-note">Testing uses the remaining images. Training and validation must leave at least 5% for testing.</p>
+            <button class="button button-primary button-wide train-start-btn" id="startTrainingBtn"><span>▶</span> Start training run</button>
+            <p class="local-training-note"><span>●</span> Runs locally in a separate process. The dashboard remains responsive.</p>
+          </article>
+
+          <div class="training-monitor-column">
+            <article class="panel progress-panel">
+              <div class="panel-heading"><div><div class="panel-kicker">02 / LIVE MONITOR</div><h2>Training progress</h2></div><span class="monitor-icon">◷</span></div>
+              <div class="progress-topline"><div><span class="progress-status-label" id="progressStatusLabel">NO ACTIVE RUN</span><h3 id="progressMessage">Ready when you are</h3></div><strong id="progressPercent">0%</strong></div>
+              <div class="progress-track"><span id="trainingProgressBar"></span></div>
+              <div class="progress-stats"><div><span>Current model</span><strong id="progressModel">—</strong></div><div><span>Phase</span><strong id="progressPhase">—</strong></div><div><span>Epoch</span><strong id="progressEpoch">—</strong></div></div>
+              <div class="live-loss-grid"><div><span>TRAIN LOSS</span><strong id="trainLossValue">—</strong></div><div><span>VALIDATION LOSS</span><strong id="valLossValue">—</strong></div><div><span>VALIDATION ACCURACY</span><strong id="valAccuracyValue">—</strong></div></div>
+              <div class="training-actions"><button class="button button-secondary button-small" id="cancelTrainingBtn" disabled>Cancel run</button><span id="jobIdLabel">Job not started</span></div>
+            </article>
+
+            <article class="panel chart-panel"><div class="panel-heading"><div><div class="panel-kicker">03 / LEARNING CURVE</div><h2>Loss and accuracy</h2></div><span class="chart-tag">CURRENT PHASE</span></div><div class="chart-wrap"><canvas id="trainingChart"></canvas><div class="chart-empty" id="chartEmpty">Training metrics will appear here when the first epoch completes.</div></div></article>
+
+            <article class="panel logs-panel"><div class="panel-heading"><div><div class="panel-kicker">04 / PROCESS OUTPUT</div><h2>Training log</h2></div><span class="log-live" id="logLiveLabel">WAITING</span></div><pre id="trainingLog">No training output yet.</pre></article>
+
+            <article class="panel evaluation-panel"><div class="panel-heading"><div><div class="panel-kicker">05 / ACTIVE MODEL</div><h2>Latest evaluation</h2></div><button class="text-button" id="refreshMetricsBtn">Refresh ↻</button></div><div id="evaluationContent" class="evaluation-content"><div class="evaluation-empty">Evaluation results will be available after a successful training run.</div></div></article>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>GESTURE ROBOTICS CONTROL STUDIO</span><span>LOCAL COMPUTER VISION · SIMULATED ROBOTICS</span></footer>
+    </main>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/robot-motion.js', v='offline-fix-4') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/robot3d.js', v='audit-hardening-1') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js', v='detector-classes-1') }}"></script>
+  <script src="{{ url_for('static', filename='js/dataset.js', v='audit-hardening-1') }}"></script>
+  <script src="{{ url_for('static', filename='js/training.js', v='five-class-metrics-1') }}"></script>
+</body>
+</html>
